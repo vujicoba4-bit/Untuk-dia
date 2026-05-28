@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Untuk Seseorang</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: linear-gradient(to bottom, #0a0f1c, #121a2c);
+            color: #f0f4f8;
+            font-family: 'Georgia', serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+            padding: 20px;
+        }
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+        .container {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        /* Tombol Musik Utama */
+        .music-controller {
+            background: rgba(255, 143, 177, 0.2);
+            color: #ff8fb1;
+            border: 2px solid #ff8fb1;
+            padding: 12px 28px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 25px;
+            box-shadow: 0 0 15px rgba(255, 143, 177, 0.2);
+            z-index: 10;
+        }
+        .music-controller.playing {
+            background: rgba(30, 42, 68, 0.8);
+            color: #f0f4f8;
+            border-color: #f0f4f8;
+            box-shadow: none;
+        }
+
+        .heart-wrapper {
+            position: relative;
+            width: 130px;
+            height: 130px;
+            margin-bottom: 25px;
+            animation: pulse 2s infinite ease-in-out;
+        }
+        .main-heart {
+            background-color: #ff8fb1;
+            display: inline-block;
+            height: 70px;
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            transform: rotate(-45deg);
+            width: 70px;
+            box-shadow: 0 0 40px #ffafc9;
+        }
+        .main-heart:before, .main-heart:after {
+            content: "";
+            background-color: #ff8fb1;
+            border-radius: 50%;
+            height: 70px;
+            position: absolute;
+            width: 70px;
+        }
+        .main-heart:before { top: -35px; left: 0; }
+        .main-heart:after { left: 35px; top: 0; }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+            100% { transform: scale(1); }
+        }
+        
+        .poem-box {
+            min-height: 180px;
+            margin-bottom: 35px;
+            transition: opacity 0.5s ease;
+        }
+        .poem-line {
+            font-size: 1.2rem;
+            font-style: italic;
+            line-height: 1.8;
+            margin-bottom: 10px;
+            color: #f0f4f8;
+            text-shadow: 0 0 10px rgba(255, 174, 201, 0.6);
+        }
+        
+        /* Tombol Aksi Estetik */
+        .btn-action {
+            background: rgba(20, 28, 48, 0.8);
+            color: #f0f4f8;
+            border: 1px solid #ff8fb1;
+            padding: 10px 24px;
+            font-size: 0.85rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            opacity: 0;
+            display: none;
+        }
+        .btn-action.show {
+            opacity: 1;
+            display: inline-block;
+        }
+        .btn-action:hover {
+            background: #1e2a44;
+            box-shadow: 0 0 15px rgba(255, 143, 177, 0.4);
+        }
+
+        .yt-layer {
+            position: absolute;
+            bottom: 10px;
+            width: 200px;
+            height: 110px;
+            opacity: 0.02;
+            z-index: 5;
+            border-radius: 8px;
+            overflow: hidden;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="spaceCanvas"></canvas>
+
+    <div class="container">
+        <button id="music-btn" class="music-controller" onclick="togglePlay()">
+            🎵 KLIK DI SINI UNTUK MUSIK
+        </button>
+
+        <div class="heart-wrapper">
+            <div class="main-heart"></div>
+        </div>
+        
+        <div class="poem-box" id="poemBox"></div>
+
+        <button id="nextBtn" class="btn-action" onclick="goToNextStage()">➡️ LANJUTKAN</button>
+        <button id="restartBtn" class="btn-action" onclick="restartAnimation()">🔄 RESTART</button>
+    </div>
+
+    <div class="yt-layer">
+        <iframe id="yt-player" width="100%" height="100%" 
+            src="https://www.youtube.com/embed/iAP_EyZMvw0?enablejsapi=1&autoplay=0&loop=1&playlist=iAP_EyZMvw0&controls=0" 
+            frameborder="0" allow="autoplay">
+        </iframe>
+    </div>
+
+    <script>
+        const POEM_STAGES = [
+            [
+                "Di antara triliunan bintang di langit,",
+                "matamu adalah konstelasi yang paling aku hafal —",
+                "karena aku selalu kembali menemukannya,",
+                "bahkan di malam yang paling gelap sekalipun."
+            ],
+            [
+                "Terima kasih ya...",
+                "Sudah bersabar menghadapi setiap kurangku,",
+                "dan selalu memilih bertahan di sisiku.",
+                "Kehadiranmu mengubah malam sepi menjadi penuh warna."
+            ],
+            [
+                "Maka malam ini, di bawah saksi langit malam...",
+                "Aku ingin merayakan dirimu.",
+                "Seseorang yang membuat semestaku menjadi sempurna.",
+                "Lihatlah ke atas... ini hadiah kecil dariku untukmu. ✨"
+            ]
+        ];
+
+        const musicBtn = document.getElementById('music-btn');
+        const poemBox = document.getElementById('poemBox');
+        const nextBtn = document.getElementById('nextBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        let isPlaying = false;
+
+        function togglePlay() {
+            const iframe = document.getElementById('yt-player').contentWindow;
+            if (!isPlaying) {
+                iframe.postMessage('{"event":"command","func":"playVideo","args":""}', '*');
+                musicBtn.innerText = "🎵 MUSIK NYALA";
+                musicBtn.classList.add('playing');
+                isPlaying = true;
+            } else {
+                iframe.postMessage('{"event":"command","func":"pauseVideo","args":""}', '*');
+                musicBtn.innerText = "🎵 KLIK DI SINI UNTUK MUSIK";
+                musicBtn.classList.remove('playing');
+                isPlaying = false;
+            }
+        }
+
+        let currentStage = 0;
+        let lineIndex = 0;
+        let charIndex = 0;
+        let startFireworks = false;
+
+        function typeEffect() {
+            let currentLines = POEM_STAGES[currentStage];
+            
+            if (lineIndex < currentLines.length) {
+                if (charIndex == 0) {
+                    const p = document.createElement('p');
+                    p.className = 'poem-line';
+                    poemBox.appendChild(p);
+                }
+                const currentParagraph = poemBox.lastChild;
+                currentParagraph.textContent += currentLines[lineIndex].charAt(charIndex);
+                charIndex++;
+                setTimeout(typeEffect, 65); 
+            } else {
+                // Selesai ngetik per halaman, munculkan tombol Lanjutkan
+                if (currentStage < POEM_STAGES.length - 1) {
+                    nextBtn.classList.add('show');
+                } else {
+                    // Semua babak selesai, nyalakan kembang api & tombol restart
+                    startFireworks = true;
+                    restartBtn.classList.add('show');
+                }
+            }
+            
+            if (lineIndex < currentLines.length && charIndex >= currentLines[lineIndex].length) {
+                lineIndex++;
+                charIndex = 0;
+                setTimeout(typeEffect, 800);
+            }
+        }
+
+        function goToNextStage() {
+            nextBtn.classList.remove('show');
+            poemBox.style.opacity = 0;
+            
+            setTimeout(() => {
+                poemBox.innerHTML = '';
+                currentStage++;
+                lineIndex = 0;
+                charIndex = 0;
+                poemBox.style.opacity = 1;
+                typeEffect();
+            }, 500);
+        }
+
+        function restartAnimation() {
+            startFireworks = false;
+            fireworks = [];
+            poemBox.innerHTML = '';
+            restartBtn.classList.remove('show');
+            nextBtn.classList.remove('show');
+            currentStage = 0;
+            lineIndex = 0;
+            charIndex = 0;
+            poemBox.style.opacity = 1;
+            typeEffect();
+        }
+
+        setTimeout(typeEffect, 1500);
+
+        // --- ANIMASI BACKGROUND BINTANG & KEMBANG API ---
+        const canvas = document.getElementById('spaceCanvas');
+        const ctx = canvas.getContext('2d');
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        });
+
+        const stars = Array.from({ length: 80 }, () => ({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            size: Math.random() * 1.5,
+            glow: Math.random() * Math.PI
+        }));
+
+        let particles = [];
+        let fireworks = [];
+
+        function spawnHeartParticle() {
+            particles.push({
+                x: width / 2 + (Math.random() * 40 - 20),
+                y: height / 2 - 20,
+                size: Math.random() * 3 + 3,
+                speedY: Math.random() * -0.8 - 0.4,
+                speedX: Math.random() * 0.4 - 0.2,
+                alpha: 1,
+                fade: Math.random() * 0.008 + 0.004
+            });
+        }
+
+        function createFirework() {
+            const targetX = Math.random() * width;
+            const targetY = Math.random() * (height * 0.4) + 80;
+            const colors = ['#ff4d6d', '#00f5d4', '#00bbf9', '#fee440', '#9b5de5', '#ff9f1c'];
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            
+            for (let i = 0; i < 50; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 4 + 1;
+                fireworks.push({
+                    x: targetX,
+                    y: targetY,
+                    velX: Math.cos(angle) * speed,
+                    velY: Math.sin(angle) * speed,
+                    color: color,
+                    alpha: 1,
+                    size: Math.random() * 2 + 1,
+                    gravity: 0.06
+                });
+            }
+        }
+
+        function drawHeartShape(ctx, x, y, size, alpha) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.translate(x, y);
+            ctx.fillStyle = `rgba(255, 182, 193, ${alpha})`;
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(-size/2, -size/2, -size, size/3, 0, size);
+            ctx.bezierCurveTo(size, size/3, size/2, -size/2, 0, 0);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function animate() {
+            ctx.fillStyle = 'rgba(10, 15, 28, 0.2)'; 
+            ctx.fillRect(0, 0, width, height);
+
+            stars.forEach(star => {
+                star.glow += 0.02;
+                const alpha = 0.3 + Math.abs(Math.sin(star.glow)) * 0.7;
+                ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                ctx.fillRect(star.x, star.y, star.size, star.size);
+            });
+
+            if (Math.random() < 0.12) spawnHeartParticle();
+            particles.forEach((p, index) => {
+                p.y += p.speedY;
+                p.x += p.speedX;
+                p.alpha -= p.fade;
+                if (p.alpha <= 0) particles.splice(index, 1);
+                else drawHeartShape(ctx, p.x, p.y, p.size, p.alpha);
+            });
+
+            if (startFireworks) {
+                if (Math.random() < 0.06) createFirework();
+
+                fireworks.forEach((f, index) => {
+                    f.x += f.velX;
+                    f.y += f.velY;
+                    f.velY += f.gravity;
+                    f.alpha -= 0.015;
+
+                    if (f.alpha <= 0) {
+                        fireworks.splice(index, 1);
+                    } else {
+                        ctx.save();
+                        ctx.globalAlpha = f.alpha;
+                        ctx.fillStyle = f.color;
+                        ctx.shadowBlur = 10;
+                        ctx.shadowColor = f.color;
+                        ctx.beginPath();
+                        ctx.arc(f.x, f.y, f.size, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                });
+            }
+
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+</body>
+</html>
